@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- مهمترین تگ برای PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4A90D9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <title>محاسبه قیمت شیشه</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            direction: rtl;
+            font-family: -apple-system, Tahoma, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px 16px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin: 10px 0;
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input, select {
+            padding: 14px 12px;
+            margin: 6px 0;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 18px;
+            width: 100%;
+            max-width: 100%;
+            background: white;
+            transition: all 0.3s ease;
+            -webkit-appearance: none;
+            appearance: none;
+            font-family: -apple-system, Tahoma, sans-serif;
+            font-feature-settings: "latn";
+            -moz-font-feature-settings: "latn";
+            -webkit-font-feature-settings: "latn";
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            font-variant-numeric: lining-nums;
+            -moz-font-feature-settings: "lnum";
+            -webkit-font-feature-settings: "lnum";
+            font-feature-settings: "lnum";
+        }
+
+        input:focus, select:focus {
+            border-color: #4A90D9;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.2);
+            transform: scale(1.02);
+        }
+
+        input:disabled, select:disabled {
+            background-color: #f0f0f0;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .input-error {
+            border-color: #dc3545 !important;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2) !important;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: right;
+            margin-top: 4px;
+            margin-right: 5px;
+            display: none;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 600;
+            text-align: right;
+            margin-right: 5px;
+        }
+
+        .form-group label .required {
+            color: #dc3545;
+            margin-right: 3px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 15px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th, td {
+            border: 1px solid #e8e8e8;
+            padding: 10px 6px;
+            text-align: center;
+        }
+
+        th {
+            background: linear-gradient(135deg, #4A90D9, #357ABD);
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        th .required {
+            color: #ff6b6b;
+            margin-right: 3px;
+            font-weight: 700;
+        }
+
+        .col-length {
+            width: 28%;
+        }
+        .col-width {
+            width: 28%;
+        }
+        .col-delete {
+            width: 44%;
+        }
+
+        td input {
+            max-width: 100%;
+            width: 100%;
+            padding: 12px 6px;
+            font-size: 17px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            margin: 0;
+            background: #fafafa;
+            font-variant-numeric: lining-nums;
+            -moz-font-feature-settings: "lnum";
+            -webkit-font-feature-settings: "lnum";
+            font-feature-settings: "lnum";
+        }
+
+        td input:focus {
+            border-color: #4A90D9;
+            background: white;
+        }
+
+        td input.input-error {
+            border-color: #dc3545 !important;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2) !important;
+        }
+
+        button {
+            padding: 14px 20px;
+            margin-top: 12px;
+            cursor: pointer;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            width: 100%;
+            max-width: 100%;
+            touch-action: manipulation;
+            transition: all 0.3s ease;
+            font-family: -apple-system, Tahoma, sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4A90D9, #357ABD);
+            color: white;
+            box-shadow: 0 4px 15px rgba(74, 144, 217, 0.4);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 6px 20px rgba(74, 144, 217, 0.5);
+        }
+        .btn-primary:disabled {
+            background: #b0b0b0;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            color: white;
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545, #b02a37);
+            color: white;
+            padding: 12px 16px;
+            font-size: 17px;
+            width: 90%;
+            max-width: 120px;
+            margin: 0 auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(220, 53, 69, 0.3);
+            display: block;
+        }
+        .btn-danger:active {
+            transform: scale(0.92);
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            color: white;
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        }
+        .btn-add:hover {
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #ffc107, #e0a800);
+            color: #333;
+            box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
+        }
+        .btn-edit:hover {
+            box-shadow: 0 6px 20px rgba(255, 193, 7, 0.5);
+        }
+
+        .btn-edit:active {
+            transform: scale(0.95);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .separator {
+            border-top: 2px dashed #e0e0e0;
+            margin: 18px 0;
+        }
+
+        #resultSection {
+            margin-top: 18px;
+            padding: 18px 16px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 14px;
+            display: none;
+            animation: slideUp 0.4s ease;
+            border: 2px solid #4A90D9;
+        }
+
+        .result-item {
+            font-weight: 700;
+            font-size: 18px;
+            margin: 8px 0;
+            display: block;
+            word-break: break-word;
+            color: #333;
+        }
+        .result-item span {
+            color: #4A90D9;
+            font-size: 20px;
+            font-feature-settings: "latn";
+            -moz-font-feature-settings: "latn";
+            -webkit-font-feature-settings: "latn";
+        }
+
+        .result-separator {
+            border-top: 2px dashed #e0e0e0;
+            margin: 18px 0;
+            display: none;
+        }
+
+        .input-group {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 5px;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(220, 53, 69, 0.95);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            z-index: 1000;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            transition: transform 0.5s ease;
+            max-width: 90%;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            direction: rtl;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: rgba(40, 167, 69, 0.95);
+        }
+
+        .toast.info {
+            background: rgba(74, 144, 217, 0.95);
+        }
+
+        /* نوار نصب PWA */
+        .install-banner {
+            display: none;
+            background: linear-gradient(135deg, #4A90D9, #357ABD);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 14px;
+            margin-bottom: 15px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            direction: rtl;
+        }
+        .install-banner.show {
+            display: flex;
+        }
+        .install-banner .install-text {
+            font-size: 14px;
+            font-weight: 600;
+            flex: 1;
+            text-align: right;
+        }
+        .install-banner .install-btn {
+            background: white;
+            color: #4A90D9;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 0;
+            width: auto;
+            min-width: 80px;
+        }
+        .install-banner .close-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 6px;
+            }
+            .container {
+                padding: 16px 12px;
+                border-radius: 16px;
+            }
+            input, select {
+                font-size: 17px;
+                padding: 15px 12px;
+                border-radius: 12px;
+            }
+            th {
+                font-size: 13px;
+                padding: 8px 4px;
+            }
+            td {
+                padding: 8px 4px;
+            }
+            .col-length, .col-width, .col-delete {
+                width: 33.33%;
+            }
+            td input {
+                font-size: 16px;
+                padding: 14px 4px;
+                border-radius: 10px;
+            }
+            button {
+                font-size: 17px;
+                padding: 16px 20px;
+                border-radius: 14px;
+            }
+            .btn-danger {
+                font-size: 15px;
+                padding: 12px 6px;
+                width: 100%;
+                max-width: 100%;
+                border-radius: 10px;
+            }
+            .result-item {
+                font-size: 16px;
+            }
+            .result-item span {
+                font-size: 18px;
+            }
+            .form-group {
+                gap: 6px;
+            }
+            .toast {
+                font-size: 14px;
+                padding: 14px 18px;
+                top: 10px;
+                max-width: 95%;
+            }
+            .install-banner .install-text {
+                font-size: 12px;
+            }
+            .install-banner .install-btn {
+                font-size: 12px;
+                padding: 6px 14px;
+                min-width: 60px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .container {
+                padding: 12px 8px;
+            }
+            input, select {
+                font-size: 16px;
+                padding: 13px 10px;
+            }
+            th {
+                font-size: 12px;
+                padding: 6px 3px;
+            }
+            td input {
+                font-size: 15px;
+                padding: 12px 3px;
+            }
+            button {
+                font-size: 16px;
+                padding: 14px 16px;
+            }
+        }
+
+        @media (min-width: 601px) {
+            .container {
+                max-width: 550px;
+                padding: 25px 20px;
+            }
+            input, select {
+                font-size: 18px;
+                padding: 14px 12px;
+            }
+            button {
+                font-size: 18px;
+                padding: 14px 20px;
+            }
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        ::placeholder {
+            font-feature-settings: "latn";
+            -moz-font-feature-settings: "latn";
+            -webkit-font-feature-settings: "latn";
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        #editBtn {
+            display: none;
+        }
+
+        @media all and (display-mode: standalone) {
+            body {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- بنر نصب PWA -->
+    <div id="installBanner" class="install-banner">
+        <span class="install-text">نصب برنامه برای دسترسی سریع‌تر</span>
+        <button class="install-btn" onclick="installApp()">نصب</button>
+        <button class="close-btn" onclick="closeInstallBanner()">✕</button>
+    </div>
+
+    <form id="glassForm" novalidate>
+        <div class="form-group">
+            <div class="input-group">
+                <label>نوع شیشه <span class="required">*</span></label>
+                <select id="glassType" required>
+                    <option value="">انتخاب کنید</option>
+                    <option value="simple">ساده</option>
+                    <option value="pattern">مشجر</option>
+                </select>
+                <div class="error-message" id="typeError">لطفاً نوع شیشه را انتخاب کنید</div>
+            </div>
+
+            <div class="input-group">
+                <label>نرخ هر متر (تومان) <span class="required">*</span></label>
+                <input type="text" id="price" placeholder="مثلاً 150,000" required inputmode="numeric" pattern="[0-9]*">
+                <div class="error-message" id="priceError">لطفاً یک عدد معتبر وارد کنید</div>
+            </div>
+
+            <div class="input-group">
+                <label>میزان ضایعات (%) <span class="required">*</span></label>
+                <input type="number" id="waste" placeholder="مثلاً 10" required inputmode="numeric">
+                <div class="error-message" id="wasteError">لطفاً میزان ضایعات را وارد کنید</div>
+            </div>
+        </div>
+
+        <div class="separator"></div>
+
+        <table id="glassTable">
+            <thead>
+                <tr>
+                    <th class="col-length">طول (cm) <span class="required">*</span></th>
+                    <th class="col-width">عرض (cm) <span class="required">*</span></th>
+                    <th class="col-delete">حذف</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+
+        <button type="button" class="btn-add" id="addBtn" onclick="addRow()">اضافه کردن ردیف</button>
+
+        <div class="separator"></div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">ثبت محاسبه</button>
+    </form>
+
+    <div id="resultSection">
+        <div class="result-item">مساحت کل: <span id="totalArea"></span> متر مربع</div>
+        <div class="result-item">مبلغ کل (با ضایعات): <span id="totalPrice"></span> تومان</div>
+    </div>
+
+    <div id="resultSeparator" class="result-separator"></div>
+
+    <div class="action-buttons" id="actionButtons">
+        <button type="button" class="btn-edit" id="editBtn" onclick="editForm()">ویرایش اطلاعات</button>
+        <button type="button" class="btn-reset" id="resetBtn" style="display: none;" onclick="resetForm()">محاسبه مجدد</button>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // ==================== PWA Installation ====================
+    let deferredPrompt = null;
+    const installBanner = document.getElementById('installBanner');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+
+    if (isStandalone) {
+        installBanner.classList.remove('show');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone) {
+            installBanner.classList.add('show');
+        }
+    });
+
+    function installApp() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    showToast('برنامه با موفقیت نصب شد', 'success');
+                    installBanner.classList.remove('show');
+                } else {
+                    showToast('نصب لغو شد', 'error');
+                }
+                deferredPrompt = null;
+            });
+        } else {
+            showToast('برای نصب، از منوی مرورگر گزینه "Add to Home Screen" را انتخاب کنید', 'info');
+        }
+    }
+
+    function closeInstallBanner() {
+        installBanner.classList.remove('show');
+        localStorage.setItem('pwaBannerClosed', 'true');
+    }
+
+    if (localStorage.getItem('pwaBannerClosed') === 'true') {
+        installBanner.classList.remove('show');
+    }
+
+    if (isStandalone) {
+        installBanner.classList.remove('show');
+    }
+
+    // ==================== Main App Logic ====================
+    const priceInput = document.getElementById("price");
+    const priceError = document.getElementById("priceError");
+    const glassType = document.getElementById("glassType");
+    const typeError = document.getElementById("typeError");
+    const wasteInput = document.getElementById("waste");
+    const wasteError = document.getElementById("wasteError");
+    const toast = document.getElementById("toast");
+    const editBtn = document.getElementById("editBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultSection = document.getElementById("resultSection");
+    const resultSeparator = document.getElementById("resultSeparator");
+    let toastTimeout = null;
+
+    function showToast(message, type = 'error') {
+        toast.textContent = message;
+        toast.className = 'toast';
+        if (type === 'success') { toast.classList.add('success'); }
+        else if (type === 'info') { toast.classList.add('info'); }
+        toast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 3000);
+    }
+
+    function clearResults() {
+        resultSection.style.display = 'none';
+        resultSeparator.style.display = 'none';
+        document.getElementById("totalArea").innerText = '';
+        document.getElementById("totalPrice").innerText = '';
+    }
+
+    priceInput.addEventListener("input", function() {
+        let value = this.value.replace(/,/g, '').replace(/\D/g, '');
+        if (value && value !== '') {
+            this.value = Number(value).toLocaleString('en-US');
+            this.classList.remove('input-error');
+            priceError.style.display = 'none';
+        } else {
+            this.value = '';
+        }
+    });
+
+    priceInput.addEventListener("blur", function() {
+        const rawValue = getRawPrice();
+        if (this.value !== '' && (isNaN(rawValue) || rawValue <= 0)) {
+            this.classList.add('input-error');
+            priceError.style.display = 'block';
+        } else {
+            this.classList.remove('input-error');
+            priceError.style.display = 'none';
+        }
+    });
+
+    priceInput.addEventListener("invalid", function(e) { e.preventDefault(); });
+
+    glassType.addEventListener("change", function() {
+        if (this.value !== '') {
+            this.classList.remove('input-error');
+            typeError.style.display = 'none';
+        }
+    });
+
+    wasteInput.addEventListener("blur", function() {
+        const value = parseFloat(this.value);
+        if (this.value !== '' && (isNaN(value) || value < 0)) {
+            this.classList.add('input-error');
+            wasteError.style.display = 'block';
+        } else {
+            this.classList.remove('input-error');
+            wasteError.style.display = 'none';
+        }
+    });
+
+    wasteInput.addEventListener("input", function() {
+        if (this.value !== '') {
+            this.classList.remove('input-error');
+            wasteError.style.display = 'none';
+        }
+    });
+
+    function getRawPrice() {
+        const value = priceInput.value.replace(/,/g, '').trim();
+        if (value === '') return 0;
+        const num = parseFloat(value);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function addRow() {
+        const tableBody = document.querySelector("#glassTable tbody");
+        const row = document.createElement("tr");
+        row.style.animation = 'slideUp 0.3s ease';
+        row.innerHTML = `
+            <td class="col-length"><input type="number" class="row-length" required inputmode="numeric" placeholder="مثلاً 120"></td>
+            <td class="col-width"><input type="number" class="row-width" required inputmode="numeric" placeholder="مثلاً 80"></td>
+            <td class="col-delete"><button type="button" class="btn-danger" onclick="deleteRow(this)">حذف</button></td>
+        `;
+        tableBody.appendChild(row);
+        
+        const inputs = row.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value !== '') { this.classList.remove('input-error'); }
+            });
+        });
+        
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function deleteRow(btn) {
+        const row = btn.closest("tr");
+        const tableBody = document.querySelector("#glassTable tbody");
+        
+        if (tableBody.children.length <= 1) {
+            showToast("حداقل یک ردیف باید وجود داشته باشد");
+            return;
+        }
+        
+        row.style.transition = 'all 0.3s ease';
+        row.style.opacity = '0';
+        row.style.transform = 'scale(0.8)';
+        setTimeout(() => { row.remove(); }, 300);
+    }
+
+    document.getElementById("glassForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        let hasError = false;
+
+        if (!glassType.value) {
+            glassType.classList.add('input-error');
+            typeError.style.display = 'block';
+            hasError = true;
+        } else {
+            glassType.classList.remove('input-error');
+            typeError.style.display = 'none';
+        }
+
+        const unitPrice = getRawPrice();
+        if (unitPrice <= 0) {
+            priceInput.classList.add('input-error');
+            priceError.style.display = 'block';
+            hasError = true;
+        } else {
+            priceInput.classList.remove('input-error');
+            priceError.style.display = 'none';
+        }
+
+        const wasteValue = parseFloat(wasteInput.value);
+        if (!wasteInput.value || isNaN(wasteValue) || wasteValue < 0) {
+            wasteInput.classList.add('input-error');
+            wasteError.style.display = 'block';
+            hasError = true;
+        } else {
+            wasteInput.classList.remove('input-error');
+            wasteError.style.display = 'none';
+        }
+
+        const rows = document.querySelectorAll("#glassTable tbody tr");
+        rows.forEach(row => {
+            const length = row.querySelector(".row-length");
+            const width = row.querySelector(".row-width");
+            
+            if (!length.value || parseFloat(length.value) <= 0) {
+                length.classList.add('input-error');
+                hasError = true;
+            } else {
+                length.classList.remove('input-error');
+            }
+            
+            if (!width.value || parseFloat(width.value) <= 0) {
+                width.classList.add('input-error');
+                hasError = true;
+            } else {
+                width.classList.remove('input-error');
+            }
+        });
+
+        if (rows.length === 0) {
+            showToast("حداقل یک ردیف وارد کنید");
+            return;
+        }
+
+        if (hasError) {
+            showToast("لطفاً تمام فیلدهای مشخص شده با * را پر کنید");
+            const firstError = document.querySelector('.input-error');
+            if (firstError) {
+                firstError.focus();
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return;
+        }
+
+        let totalAreaCm2 = 0;
+        rows.forEach(row => {
+            const length = parseFloat(row.querySelector(".row-length").value);
+            const width = parseFloat(row.querySelector(".row-width").value);
+            if (length && width) { totalAreaCm2 += (length * width); }
+        });
+
+        let totalAreaM2 = totalAreaCm2 / 10000;
+        let basePrice = totalAreaM2 * unitPrice;
+        let finalTotalPrice = basePrice + (basePrice * (wasteValue / 100));
+
+        document.getElementById("totalArea").innerText = totalAreaM2.toFixed(4);
+        document.getElementById("totalPrice").innerText = Math.round(finalTotalPrice).toLocaleString('en-US');
+        
+        resultSection.style.display = "block";
+        resultSeparator.style.display = "block";
+        
+        editBtn.style.display = "block";
+        resetBtn.style.display = "block";
+        
+        lockForm();
+
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("محاسبه با موفقیت انجام شد", 'success');
+    });
+
+    function editForm() {
+        clearResults();
+        
+        editBtn.style.display = "none";
+        resetBtn.style.display = "none";
+        
+        document.getElementById("glassType").disabled = false;
+        document.getElementById("price").disabled = false;
+        document.getElementById("waste").disabled = false;
+        
+        const tableInputs = document.querySelectorAll("#glassTable input");
+        tableInputs.forEach(input => input.disabled = false);
+
+        document.getElementById("addBtn").style.display = "inline-block";
+        
+        document.getElementById("submitBtn").disabled = false;
+        document.getElementById("submitBtn").innerHTML = "ثبت مجدد";
+        document.getElementById("submitBtn").style.background = "linear-gradient(135deg, #4A90D9, #357ABD)";
+        
+        const rows = document.querySelectorAll("#glassTable tbody tr");
+        rows.forEach(row => {
+            const deleteCell = row.querySelector("td:last-child");
+            if (!deleteCell.querySelector(".btn-danger")) {
+                deleteCell.innerHTML = `<button type="button" class="btn-danger" onclick="deleteRow(this)">حذف</button>`;
+            }
+        });
+        
+        showToast("اطلاعات قابل ویرایش شد", 'info');
+        document.querySelector(".form-group").scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function lockForm() {
+        document.getElementById("glassType").disabled = true;
+        document.getElementById("price").disabled = true;
+        document.getElementById("waste").disabled = true;
+        
+        const tableInputs = document.querySelectorAll("#glassTable input");
+        tableInputs.forEach(input => input.disabled = true);
+
+        document.getElementById("addBtn").style.display = "none";
+        const deleteButtons = document.querySelectorAll(".btn-danger");
+        deleteButtons.forEach(btn => btn.remove());
+        
+        document.getElementById("submitBtn").disabled = true;
+        document.getElementById("submitBtn").innerHTML = "ثبت شده";
+        document.getElementById("submitBtn").style.background = "linear-gradient(135deg, #28a745, #1e7e34)";
+    }
+
+    function resetForm() {
+        document.getElementById("glassType").disabled = false;
+        document.getElementById("price").disabled = false;
+        document.getElementById("waste").disabled = false;
+        
+        const tableInputs = document.querySelectorAll("#glassTable input");
+        tableInputs.forEach(input => input.disabled = false);
+
+        document.getElementById("addBtn").style.display = "inline-block";
+        document.getElementById("submitBtn").disabled = false;
+        document.getElementById("submitBtn").innerHTML = "ثبت محاسبه";
+        document.getElementById("submitBtn").style.background = "linear-gradient(135deg, #4A90D9, #357ABD)";
+        
+        clearResults();
+        
+        editBtn.style.display = "none";
+        resetBtn.style.display = "none";
+
+        document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+        document.querySelectorAll('.error-message').forEach(el => el.style.display = 'none');
+
+        document.getElementById("glassForm").reset();
+
+        const tableBody = document.querySelector("#glassTable tbody");
+        tableBody.innerHTML = ""; 
+        addRow();
+        
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast("فرم بازنشانی شد", 'info');
+    }
+
+    window.onload = function() {
+        addRow();
+    };
+</script>
+
+</body>
+</html>
